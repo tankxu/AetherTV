@@ -1,0 +1,19 @@
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+.DS_Store
+.kotlin/
+
+# 签名与凭据，不入库
+*.jks
+*.keystore
+keystore.properties
+signing.properties
+.env
+.env.*
+*.pem
+*.key
+*.p12
+google-services.json

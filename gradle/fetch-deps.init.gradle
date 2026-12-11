@@ -1,0 +1,14 @@
+// 联网阶段：只下载依赖文件，不编译、不运行任务
+allprojects {
+    tasks.register("fetchDeps") {
+        doLast {
+            project.configurations.findAll { it.canBeResolved && (it.name.startsWith("debug") || it.name.contains("Classpath") || it.name.contains("aapt")) }.each { c ->
+                try { c.incoming.artifactView { lenient(true) }.files.files } catch (e) { println("skip ${c.name}: ${e.message}") }
+            }
+            // aapt2 是 AGP 构建时用 detached configuration 单独解析的，上面扫不到；版本号与 AGP 8.10.1 对应
+            def aapt2 = project.configurations.detachedConfiguration(
+                project.dependencies.create("com.android.tools.build:aapt2:8.10.1-12782657:osx"))
+            try { aapt2.resolve() } catch (e) { println("skip aapt2: ${e.message}") }
+        }
+    }
+}

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Aether TV</string>
+    <string name="press_back_again">再按一次返回键退出</string>
+    <string name="webview_missing">系统 WebView 不可用，请在设置中更新 Android System WebView</string>
+    <string name="cursor_on">飞鼠模式：方向键移动，确认键点击，长按确认键打开菜单</string>
+    <string name="cursor_off">已退出飞鼠模式</string>
+</resources>

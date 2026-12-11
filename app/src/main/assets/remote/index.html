@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0d0f14">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Aether TV 遥控器</title>
+<style>
+  /* 电视遥控器：只有深色一套，和电视上的 Aether 首页同一套颜色 */
+  :root {
+    color-scheme: dark;
+    --bg: #0d0f14;
+    --panel: #161922;
+    --key: #222632;
+    --key-down: #343a4c;
+    --fg: #f2f3f5;
+    --dim: #8a90a0;
+    --line: #2a2f3c;
+    --ok: #f2f3f5;
+    --ok-fg: #0d0f14;
+    --live: #4ade80;
+    --off: #f87171;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--fg);
+    font: 15px/1.4 -apple-system, "PingFang SC", "Noto Sans SC", system-ui, sans-serif; }
+  body { min-height: 100dvh; display: flex; flex-direction: column; gap: 14px;
+    padding: max(14px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+      max(18px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+  button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; }
+  [hidden] { display: none !important; }
+
+  /* ---- 顶部：连接状态 + 电视上正在看什么 */
+  header { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--off); flex: none; transition: background .2s; }
+  .online .dot { background: var(--live); }
+  #where { font-weight: 700; flex: none; }
+  #title { color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+
+  #progress { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--dim);
+    font-variant-numeric: tabular-nums; }
+  #seek { flex: 1; min-width: 0; accent-color: var(--fg); height: 28px; }
+
+  /* ---- 按键 / 触控板 切换 */
+  .tabs { display: grid; grid-template-columns: 1fr 1fr; background: var(--panel); border-radius: 12px; padding: 4px; }
+  .tabs button { padding: 8px 0; border-radius: 9px; color: var(--dim); font-weight: 600; }
+  .tabs button[aria-selected="true"] { background: var(--key); color: var(--fg); }
+
+  main { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 22px; min-height: 0; }
+
+  /* 方向盘：一个圆盘，四个扇区 + 中间确认 */
+  .dpad { position: relative; width: min(78vw, 310px); aspect-ratio: 1; max-width: 100%; margin: 0 auto;
+    border-radius: 50%; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); }
+  .dpad button { position: absolute; display: grid; place-items: center; color: var(--dim); font-size: 22px; }
+  .dpad .dir { width: 36%; height: 36%; border-radius: 30%; }
+  .dpad .dir.down-state, .key.down-state { background: var(--key-down); color: var(--fg); }
+  .dpad [data-key="up"] { top: 2%; left: 32%; }
+  .dpad [data-key="down"] { bottom: 2%; left: 32%; }
+  .dpad [data-key="left"] { left: 2%; top: 32%; }
+  .dpad [data-key="right"] { right: 2%; top: 32%; }
+  .dpad [data-key="ok"] { inset: 30%; z-index: 1; border-radius: 50%; background: var(--ok); color: var(--ok-fg);
+    font-size: 17px; font-weight: 800; letter-spacing: .06em; transition: transform .08s; }
+  .dpad [data-key="ok"].down-state { transform: scale(.94); background: #d6d8de; }
+
+  .row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .key { height: 54px; border-radius: 16px; background: var(--key); display: flex; align-items: center;
+    justify-content: center; gap: 6px; font-size: 14px; font-weight: 600; }
+  .key svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* 触控板 */
+  #pad { flex: 1; min-height: 300px; border-radius: 22px; background: var(--panel);
+    box-shadow: inset 0 0 0 1px var(--line); touch-action: none; display: grid; place-items: center;
+    color: var(--dim); text-align: center; font-size: 13px; line-height: 1.9; position: relative; overflow: hidden; }
+  #pad .touch { position: absolute; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%;
+    background: rgba(255,255,255,.08); pointer-events: none; }
+
+  /* ---- 打字 / 发链接 */
+  .compose { display: flex; flex-direction: column; gap: 10px; background: var(--panel); border-radius: 18px; padding: 12px; }
+  .compose input { width: 100%; min-width: 0; height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line);
+    background: var(--bg); color: var(--fg); font: inherit; font-size: 16px; outline: none; user-select: text; -webkit-user-select: text; }
+  .compose input:focus { border-color: var(--dim); }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .actions button { height: 38px; padding: 0 14px; border-radius: 10px; background: var(--key); font-weight: 600; font-size: 14px; }
+  .actions .primary { background: var(--fg); color: var(--bg); }
+  .seg { display: inline-flex; margin-left: auto; background: var(--bg); border-radius: 10px; padding: 3px; }
+  .seg button { height: 32px; padding: 0 10px; border-radius: 8px; color: var(--dim); font-size: 13px; background: none; }
+  .seg button[aria-pressed="true"] { background: var(--key); color: var(--fg); }
+
+  /* ---- 快捷入口（和电视上菜单键呼出的列表一致） */
+  #shortcuts { display: flex; flex-direction: column; gap: 10px; }
+  #shortcuts h2 { margin: 0; font-size: 12px; font-weight: 600; color: var(--dim); letter-spacing: .08em; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chips button { padding: 9px 13px; border-radius: 999px; background: var(--key); font-size: 14px; }
+  .chips button:active { background: var(--key-down); }
+
+  #toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+    max-width: calc(100% - 32px); padding: 10px 16px; border-radius: 12px; background: #2d3242; color: var(--fg);
+    font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; text-align: center; }
+  #toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+  <header>
+    <span class="dot"></span>
+    <span id="where">正在连接电视…</span>
+    <span id="title"></span>
+  </header>
+
+  <div id="progress" hidden>
+    <span id="cur">0:00</span>
+    <input id="seek" type="range" min="0" max="100" step="1" value="0" aria-label="播放进度">
+    <span id="dur">0:00</span>
+  </div>
+
+  <div class="tabs" role="tablist">
+    <button role="tab" aria-selected="true" data-tab="keys">按键</button>
+    <button role="tab" aria-selected="false" data-tab="touch">触控板</button>
+  </div>
+
+  <main id="keys">
+    <div class="dpad">
+      <button class="dir" data-key="up" data-repeat aria-label="上">▲</button>
+      <button class="dir" data-key="left" data-repeat aria-label="左">◀</button>
+      <button data-key="ok">OK</button>
+      <button class="dir" data-key="right" data-repeat aria-label="右">▶</button>
+      <button class="dir" data-key="down" data-repeat aria-label="下">▼</button>
+    </div>
+    <div class="row">
+      <button class="key" data-key="back"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg>返回</button>
+      <button class="key" data-key="home"><svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/></svg>首页</button>
+      <button class="key" data-key="menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>菜单</button>
+    </div>
+    <div class="row">
+      <button class="key" data-key="rew" data-repeat aria-label="快退"><svg viewBox="0 0 24 24"><path d="M11 6 4 12l7 6zM20 6l-7 6 7 6z"/></svg></button>
+      <button class="key" data-key="playpause" aria-label="播放 / 暂停"><svg viewBox="0 0 24 24"><path d="M5 5v14l8-7z"/><path d="M16 5v14M20 5v14"/></svg></button>
+      <button class="key" data-key="ff" data-repeat aria-label="快进"><svg viewBox="0 0 24 24"><path d="M13 6l7 6-7 6zM4 6l7 6-7 6z"/></svg></button>
+    </div>
+  </main>
+
+  <main id="touch" hidden>
+    <div id="pad">单指滑动 · 移动光标<br>轻点 · 点击<br>双指滑动 · 滚动页面<br>双指轻点 · 返回</div>
+    <div class="row">
+      <button class="key" data-key="back">返回</button>
+      <button class="key" data-key="playpause">播放 / 暂停</button>
+      <button class="key" data-key="home">首页</button>
+    </div>
+  </main>
+
+  <form class="compose" id="compose" autocomplete="off">
+    <input id="text" type="text" enterkeyhint="search" placeholder="打字搜索，或粘贴 B 站 / YouTube 链接">
+    <div class="actions">
+      <button type="submit" class="primary" id="go">搜索</button>
+      <button type="button" id="type">填入电视输入框</button>
+      <div class="seg" id="seg">
+        <button type="button" data-site="bilibili" aria-pressed="true">B站</button>
+        <button type="button" data-site="youtube" aria-pressed="false">YouTube</button>
+      </div>
+    </div>
+  </form>
+
+  <section id="shortcuts"></section>
+
+  <div id="toast" role="status"></div>
+
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const SITE_NAME = { home: 'Aether 首页', youtube: 'YouTube', bilibili: '哔哩哔哩', '': '网页' };
+
+// ------------------------------------------------------------------ 连接
+let ws = null, retry = null;
+function connect() {
+  clearTimeout(retry);
+  if (ws && ws.readyState <= 1) return;
+  ws = new WebSocket(`ws://${location.host}/ws`);
+  ws.onopen = () => document.body.classList.add('online');
+  ws.onclose = () => {
+    document.body.classList.remove('online');
+    $('#where').textContent = '电视未连接，重连中…';
+    retry = setTimeout(connect, 1500);
+  };
+  ws.onmessage = e => {
+    const m = JSON.parse(e.data);
+    if (m.t === 'state') render(m);
+    else if (m.t === 'toast') toast(m.s);
+  };
+}
+const send = o => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); };
+// 手机锁屏回来时连接多半已经断了
+document.addEventListener('visibilitychange', () => { if (!document.hidden) connect(); });
+connect();
+
+function toast(s) {
+  const t = $('#toast');
+  t.textContent = s;
+  t.classList.add('show');
+  clearTimeout(toast.t);
+  toast.t = setTimeout(() => t.classList.remove('show'), 2200);
+}
+const buzz = () => { try { navigator.vibrate && navigator.vibrate(8); } catch (_) {} };
+
+// ------------------------------------------------------------------ 状态
+const fmt = s => { s = Math.max(0, s | 0); const h = s / 3600 | 0, m = (s % 3600) / 60 | 0, x = String(s % 60).padStart(2, '0');
+  return h ? `${h}:${String(m).padStart(2, '0')}:${x}` : `${m}:${x}`; };
+let state = {}, seeking = false, menuKey = '', lastSite = null;
+function render(m) {
+  state = m;
+  $('#where').textContent = SITE_NAME[m.site] ?? '网页';
+  $('#title').textContent = m.title || '';
+  $('#progress').hidden = !(m.dur > 0);
+  if (m.dur > 0 && !seeking) {
+    $('#seek').max = m.dur;
+    $('#seek').value = m.cur;
+    $('#cur').textContent = fmt(m.cur);
+    $('#dur').textContent = fmt(m.dur);
+  }
+  // 换了网站才跟着切搜索目标，不覆盖手动选的
+  if (m.site !== lastSite) { lastSite = m.site; if (m.site === 'youtube' || m.site === 'bilibili') pickSite(m.site); }
+  const key = JSON.stringify(m.menu);
+  if (key !== menuKey) { menuKey = key; renderMenu(m.menu || []); }
+}
+
+function renderMenu(sections) {
+  const box = $('#shortcuts');
+  box.textContent = '';
+  sections.forEach((sec, s) => {
+    const h = document.createElement('h2');
+    h.textContent = sec.title;
+    const chips = document.createElement('div');
+    chips.className = 'chips';
+    sec.items.forEach((label, i) => {
+      // 搜索有手机上的输入框，不用再弹电视键盘
+      if (label.startsWith('搜索')) return;
+      const b = document.createElement('button');
+      b.textContent = label;
+      b.onclick = () => { buzz(); send({ t: 'menu', s, i }); };
+      chips.append(b);
+    });
+    box.append(h, chips);
+  });
+}
+
+const seek = $('#seek');
+seek.addEventListener('input', () => { seeking = true; $('#cur').textContent = fmt(+seek.value); });
+seek.addEventListener('change', () => { send({ t: 'seek', to: +seek.value }); setTimeout(() => { seeking = false; }, 1200); });
+
+// ------------------------------------------------------------------ 按键（按住连发，和遥控器长按一样）
+for (const b of document.querySelectorAll('[data-key]')) {
+  let timer = 0, n = 0;
+  const stop = () => { clearTimeout(timer); clearInterval(timer); timer = 0; b.classList.remove('down-state'); };
+  b.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    b.classList.add('down-state');
+    buzz();
+    n = 0;
+    send({ t: 'key', k: b.dataset.key, r: 0 });
+    if (b.hasAttribute('data-repeat')) {
+      timer = setTimeout(() => { timer = setInterval(() => send({ t: 'key', k: b.dataset.key, r: ++n }), 90); }, 380);
+    }
+  });
+  for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, stop);
+  b.addEventListener('contextmenu', e => e.preventDefault());
+}
+
+// ------------------------------------------------------------------ 按键 / 触控板 切换
+for (const t of document.querySelectorAll('[data-tab]')) {
+  t.onclick = () => {
+    for (const x of document.querySelectorAll('[data-tab]')) x.setAttribute('aria-selected', x === t);
+    $('#keys').hidden = t.dataset.tab !== 'keys';
+    $('#touch').hidden = t.dataset.tab !== 'touch';
+    try { localStorage.setItem('tab', t.dataset.tab); } catch (_) {}
+  };
+}
+try { const saved = localStorage.getItem('tab'); if (saved) document.querySelector(`[data-tab="${saved}"]`)?.click(); } catch (_) {}
+
+// ------------------------------------------------------------------ 触控板
+(() => {
+  const pad = $('#pad');
+  let last = null, start = 0, moved = 0, fingers = 0, pend = { dx: 0, dy: 0, sx: 0, sy: 0 }, raf = 0;
+  const dot = document.createElement('div');
+  dot.className = 'touch';
+  dot.hidden = true;
+  pad.append(dot);
+  const center = ts => {
+    let x = 0, y = 0;
+    for (const t of ts) { x += t.clientX; y += t.clientY; }
+    return { x: x / ts.length, y: y / ts.length };
+  };
+  const flush = () => {
+    raf = 0;
+    if (pend.dx || pend.dy) send({ t: 'move', dx: +pend.dx.toFixed(1), dy: +pend.dy.toFixed(1) });
+    if (pend.sx || pend.sy) send({ t: 'scroll', dx: Math.round(pend.sx), dy: Math.round(pend.sy) });
+    pend = { dx: 0, dy: 0, sx: 0, sy: 0 };
+  };
+  const showDot = p => { const r = pad.getBoundingClientRect(); dot.style.left = (p.x - r.left) + 'px'; dot.style.top = (p.y - r.top) + 'px'; dot.hidden = false; };
+  pad.addEventListener('touchstart', e => {
+    e.preventDefault();
+    if (!last) { start = performance.now(); moved = 0; }
+    fingers = Math.max(fingers, e.touches.length);
+    last = center(e.touches);
+    showDot(last);
+  }, { passive: false });
+  pad.addEventListener('touchmove', e => {
+    e.preventDefault();
+    const p = center(e.touches);
+    const dx = p.x - last.x, dy = p.y - last.y;
+    last = p;
+    moved += Math.abs(dx) + Math.abs(dy);
+    showDot(p);
+    if (e.touches.length >= 2) {
+      // 自然滚动：手指往上推，页面往下走
+      pend.sx -= dx * 3; pend.sy -= dy * 3;
+    } else {
+      // 加速：慢慢挪能精确点到小按钮，快速一划能横跨整个电视
+      const k = 1.2 + Math.min(Math.hypot(dx, dy) / 6, 3);
+      pend.dx += dx * k; pend.dy += dy * k;
+    }
+    if (!raf) raf = requestAnimationFrame(flush);
+  }, { passive: false });
+  pad.addEventListener('touchend', e => {
+    e.preventDefault();
+    if (e.touches.length) { last = center(e.touches); return; }
+    dot.hidden = true;
+    const quick = performance.now() - start < 260 && moved < 12;
+    if (quick && fingers === 1) { buzz(); send({ t: 'tap' }); }
+    else if (quick && fingers >= 2) { buzz(); send({ t: 'key', k: 'back', r: 0 }); }
+    last = null; fingers = 0;
+  }, { passive: false });
+  pad.addEventListener('touchcancel', () => { last = null; fingers = 0; dot.hidden = true; });
+})();
+
+// ------------------------------------------------------------------ 打字 / 链接
+let site = 'bilibili';
+function pickSite(id) {
+  site = id;
+  for (const b of document.querySelectorAll('#seg button')) b.setAttribute('aria-pressed', b.dataset.site === id);
+}
+for (const b of document.querySelectorAll('#seg button')) b.onclick = () => pickSite(b.dataset.site);
+
+const text = $('#text');
+const isLink = s => /https?:\/\/|BV[0-9A-Za-z]{10}/.test(s);
+text.addEventListener('input', () => {
+  const link = isLink(text.value);
+  $('#go').textContent = link ? '在电视上打开' : '搜索';
+  $('#seg').hidden = link;
+});
+$('#compose').addEventListener('submit', e => {
+  e.preventDefault();
+  const s = text.value.trim();
+  if (!s) return;
+  buzz();
+  send(isLink(s) ? { t: 'open', s } : { t: 'search', site, s });
+  text.value = '';
+  text.dispatchEvent(new Event('input'));
+  text.blur();
+});
+$('#type').onclick = () => {
+  const s = text.value;
+  if (!s) { text.focus(); return; }
+  buzz();
+  send({ t: 'text', s });
+  text.value = '';
+  text.dispatchEvent(new Event('input'));
+};
+</script>
+</body>
+</html>
