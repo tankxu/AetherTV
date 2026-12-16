@@ -15,9 +15,25 @@ android {
         versionName = "0.1.0"
     }
 
+    // 正式签名：CI 从环境变量读取（见 .github/workflows/release.yml），本地不设置时 release 包不签名
+    val releaseKeystore = System.getenv("AETHERTV_KEYSTORE_FILE")
+    signingConfigs {
+        if (releaseKeystore != null) {
+            create("release") {
+                storeFile = file(releaseKeystore)
+                storePassword = System.getenv("AETHERTV_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("AETHERTV_KEY_ALIAS") ?: "aethertv"
+                keyPassword = System.getenv("AETHERTV_KEY_PASSWORD") ?: System.getenv("AETHERTV_KEYSTORE_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
+            if (releaseKeystore != null) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
     }
 

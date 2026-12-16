@@ -38,6 +38,19 @@ safe-build --loopback -- ./gradlew --no-daemon assembleDebug --offline
 
 构建产物：`app/build/outputs/apk/debug/app-debug.apk`
 
+## 发布
+
+推送 `v*` 标签（如 `git tag v0.1.1 && git push origin v0.1.1`）会触发 `.github/workflows/release.yml`：用正式签名构建 APK，并发布到 [Releases](https://github.com/tankxu/AetherTV/releases)。发布前先把 `versionCode` / `versionName` 调高。
+
+需要在仓库 Settings → Secrets and variables → Actions 中配置：
+
+| Secret | 内容 |
+| --- | --- |
+| `AETHERTV_KEYSTORE_B64` | release keystore 的 base64（`base64 -w0 aethertv-release.jks`） |
+| `AETHERTV_KEYSTORE_PASSWORD` | keystore 与 key 的密码（key alias 为 `aethertv`） |
+
+手机、平板可以直接在浏览器里打开 Releases 页面下载 APK 安装（需允许"安装未知应用"）。
+
 ## 安装到 Fire TV
 
 ### 1. 在 Fire TV 上打开 ADB 调试
