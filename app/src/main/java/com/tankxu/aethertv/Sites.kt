@@ -18,7 +18,14 @@ data class Site(
     val scripts: List<String>,
     /** 进站默认开飞鼠模式（桌面版网页用光标点比走焦点顺手） */
     val cursorByDefault: Boolean = false,
-)
+    /** 关掉「遥控优先」（平板触屏）时改开的地址；null 表示和遥控模式一样 */
+    val touchUrl: String? = null,
+    /** 触屏模式的 User-Agent；null 表示用 [Sites.touchUserAgent]（像手机 / 平板上的 Chrome） */
+    val touchUserAgent: String? = null,
+) {
+    fun url(remoteFirst: Boolean) = if (remoteFirst) url else touchUrl ?: url
+    fun userAgent(remoteFirst: Boolean) = if (remoteFirst) userAgent else touchUserAgent ?: Sites.touchUserAgent
+}
 
 object Sites {
     /** 首页由 WebViewAssetLoader 以 https 源提供，和普通网页一样有历史记录、能注入脚本 */
@@ -39,6 +46,15 @@ object Sites {
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) " +
             "Chrome/118.0.0.0 Safari/537.36"
 
+    /**
+     * 触屏模式的 UA：系统 WebView 的默认 UA 去掉 "; wv" 和 "Version/4.0"，看起来就是本机的 Chrome。
+     * 平板上不带 "Mobile"，网站会给平板布局；Google 登录也不会因为是 WebView 被拦。由 MainActivity 启动时填入。
+     */
+    var touchUserAgent: String = DESKTOP_UA
+
+    fun chromeLike(webViewUa: String) =
+        webViewUa.replace("; wv)", ")").replace(Regex("Version/\\d+(\\.\\d+)* "), "")
+
     val youtube = Site(
         id = "youtube",
         url = "https://www.youtube.com/tv",
@@ -46,6 +62,24 @@ object Sites {
         hosts = listOf("youtube.com"),
         origins = setOf("https://www.youtube.com", "https://m.youtube.com", "https://youtube.com"),
         scripts = listOf("adblock.js"),
+        // 电视界面（leanback）只认方向键，手指滑不动；触屏用移动版
+        touchUrl = "https://m.youtube.com/",
+    )
+
+    /**
+     * YouTube Music 没有单独的电视网页：电视上就是 YouTube 电视界面左侧的「音乐」标签
+     * （Android TV 上的 YouTube Music 图标打开的也是它）。触屏模式打开 music.youtube.com。
+     */
+    const val YOUTUBE_MUSIC_TV_URL = "https://www.youtube.com/tv#/browse?c=FEtopics_music"
+
+    val youtubeMusic = Site(
+        id = "ytmusic",
+        url = YOUTUBE_MUSIC_TV_URL,
+        userAgent = YOUTUBE_TV_UA,
+        hosts = listOf("music.youtube.com"),
+        origins = setOf("https://music.youtube.com"),
+        scripts = listOf("adblock.js"),
+        touchUrl = "https://music.youtube.com/",
     )
 
     val bilibili = Site(
@@ -58,7 +92,8 @@ object Sites {
         cursorByDefault = true,
     )
 
-    val all = listOf(youtube, bilibili)
+    // music.youtube.com 也是 youtube.com 的子域名，要排在 youtube 前面才能先匹配到
+    val all = listOf(youtubeMusic, youtube, bilibili)
 
     fun byId(id: String) = all.firstOrNull { it.id == id }
 

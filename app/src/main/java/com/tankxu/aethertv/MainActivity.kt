@@ -129,6 +129,7 @@ class MainActivity : Activity(), RemoteServer.Listener {
         }
         webView.addJavascriptInterface(Bridge(), "AetherTV")
 
+        Sites.touchUserAgent = Sites.chromeLike(WebSettings.getDefaultUserAgent(this))
         injectDocumentStartScripts()
 
         cursor = CursorView(this)
@@ -144,7 +145,7 @@ class MainActivity : Activity(), RemoteServer.Listener {
         remote = RemoteServer(assets, this).also { it.start() }
 
         val start = (if (BuildConfig.DEBUG) intent?.getStringExtra("url") else null) ?: Sites.HOME_URL
-        if (intent?.hasExtra("ua") != true) Sites.forUrl(start)?.let { webView.settings.userAgentString = it.userAgent }
+        if (intent?.hasExtra("ua") != true) Sites.forUrl(start)?.let { webView.settings.userAgentString = it.userAgent(remoteFirst) }
         if (savedInstanceState == null || webView.restoreState(savedInstanceState) == null) {
             webView.loadUrl(start)
         }
@@ -254,7 +255,8 @@ class MainActivity : Activity(), RemoteServer.Listener {
             return
         }
         lastBackAt = 0L
-        if (Sites.forUrl(url) == Sites.youtube) {
+        // 只有电视界面要把返回转成 Escape；触屏模式的 m.youtube.com / music.youtube.com 走普通网页的后退
+        if (url.contains("youtube.com/tv")) {
             if (isYouTubeHome(url)) { goHome(); return }
             val now = SystemClock.uptimeMillis()
             webView.requestFocus()
@@ -271,6 +273,7 @@ class MainActivity : Activity(), RemoteServer.Listener {
 
     private fun isYouTubeHome(url: String): Boolean {
         if (!url.contains("youtube.com/tv")) return false
+        if (url == Sites.YOUTUBE_MUSIC_TV_URL) return true // 从首页的 YouTube Music 进来的
         val hash = url.substringAfter('#', "")
         return hash.isEmpty() || hash == "/" || hash.startsWith("/?") || hash.startsWith("/browse") && !hash.contains("c=")
     }
@@ -288,9 +291,20 @@ class MainActivity : Activity(), RemoteServer.Listener {
     }
 
     private fun openSite(site: Site) {
-        webView.settings.userAgentString = site.userAgent
-        webView.loadUrl(site.url)
+        webView.settings.userAgentString = site.userAgent(remoteFirst)
+        webView.loadUrl(site.url(remoteFirst))
     }
+
+    /**
+     * 遥控优先（默认开）：YouTube 用电视界面，B 站默认开飞鼠。
+     * 关掉后按触屏设备用：YouTube / YouTube Music 开移动版网页，能用手指滑动，也不自动出光标。
+     */
+    private var remoteFirst: Boolean
+        get() = prefs.getBoolean("remoteFirst", true)
+        set(value) {
+            prefs.edit().putBoolean("remoteFirst", value).apply()
+            if (!value && cursor.active) { cursor.active = false; remoteCursor = false }
+        }
 
     /**
      * 网页语言跟随 App 的默认 Locale（Accept-Language、navigator.language）。
@@ -378,15 +392,17 @@ class MainActivity : Activity(), RemoteServer.Listener {
     private fun search(site: Site, q: String) {
         if (q.isBlank()) return
         val enc = URLEncoder.encode(q.trim(), "UTF-8")
-        openUrl(when (site) {
-            Sites.youtube -> "https://www.youtube.com/tv#/search?q=$enc"
+        openUrl(when {
+            site == Sites.youtubeMusic && !remoteFirst -> "https://music.youtube.com/search?q=$enc"
+            site == Sites.youtube || site == Sites.youtubeMusic ->
+                if (remoteFirst) "https://www.youtube.com/tv#/search?q=$enc" else "https://m.youtube.com/results?search_query=$enc"
             else -> "https://search.bilibili.com/all?keyword=$enc"
         })
     }
 
     /** 打开某个已适配网站的地址，User-Agent 跟着网站换 */
     private fun openUrl(url: String) {
-        Sites.forUrl(url)?.let { webView.settings.userAgentString = it.userAgent }
+        Sites.forUrl(url)?.let { webView.settings.userAgentString = it.userAgent(remoteFirst) }
         webView.loadUrl(url)
     }
 
@@ -401,7 +417,7 @@ class MainActivity : Activity(), RemoteServer.Listener {
         if (site == cursorSite) return
         cursorSite = site
         remoteCursor = false
-        val want = site != null && site.cursorByDefault && prefs.getBoolean("cursor:${site.id}", true)
+        val want = site != null && site.cursorByDefault && remoteFirst && prefs.getBoolean("cursor:${site.id}", true)
         if (want == cursor.active) return
         cursor.active = want
         if (want) { cursor.center(); hover() }
@@ -570,20 +586,25 @@ class MainActivity : Activity(), RemoteServer.Listener {
         val url = Regex("https?://[^\\s]+").find(text)?.value
         val bv = Regex("BV[0-9A-Za-z]{10}").find(text)?.value
         val target = when {
-            url != null && Sites.forUrl(url) == Sites.youtube || url != null && Uri.parse(url).host == "youtu.be" -> {
+            url != null && (Sites.forUrl(url) == Sites.youtube || Sites.forUrl(url) == Sites.youtubeMusic && remoteFirst) ||
+                url != null && Uri.parse(url).host == "youtu.be" -> {
                 val u = Uri.parse(url)
                 val id = when {
                     u.host == "youtu.be" -> u.pathSegments.firstOrNull()
                     u.pathSegments.firstOrNull() in setOf("shorts", "live", "embed") -> u.pathSegments.getOrNull(1)
                     else -> u.getQueryParameter("v")
                 }
-                if (id != null) "https://www.youtube.com/tv#/watch?v=$id" else null
+                when {
+                    id == null -> null
+                    remoteFirst -> "https://www.youtube.com/tv#/watch?v=$id"
+                    else -> "https://m.youtube.com/watch?v=$id"
+                }
             }
             url != null && Sites.forUrl(url) != null -> url
             bv != null -> "https://www.bilibili.com/video/$bv"
             else -> null
         }
-        if (target == null) { client.send(toast("暂时只支持 YouTube 和哔哩哔哩的链接")); return }
+        if (target == null) { client.send(toast("暂时只支持 YouTube、YouTube Music 和哔哩哔哩的链接")); return }
         if (menu.isOpen) closeMenu()
         openUrl(target)
     }
@@ -663,6 +684,13 @@ class MainActivity : Activity(), RemoteServer.Listener {
 
         /** spatial.js 按确认时用真实触摸点击元素中心；参数是 CSS 像素 */
         /** 首页显示手机遥控地址和二维码：{"url": ..., "qr": "data:image/png;base64,..."} */
+        /** 首页的「遥控优先」开关 */
+        @JavascriptInterface
+        fun remoteFirst(): Boolean = remoteFirst
+
+        @JavascriptInterface
+        fun setRemoteFirst(on: Boolean) = runOnUiThread { this@MainActivity.remoteFirst = on }
+
         @JavascriptInterface
         fun remoteInfo(): String {
             val url = remote.url ?: return "{}"

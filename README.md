@@ -15,7 +15,12 @@ Fire TV Stick / Android TV 上看 YouTube 的盒子 App：一个全屏 WebView �
 
 ## 下载
 
-直接安装包：[release/AetherTV-0.1.0.apk](https://github.com/tankxu/AetherTV/raw/main/release/AetherTV-0.1.0.apk)（正式签名，Android 7.1 及以上的手机、平板、Fire TV、Android TV 均可安装）。在设备浏览器里打开链接下载，打开后允许"安装未知应用"即可。
+直接安装包：[release/AetherTV-0.2.0.apk](https://github.com/tankxu/AetherTV/raw/main/release/AetherTV-0.2.0.apk)（正式签名，Android 7.1 及以上的手机、平板、Fire TV、Android TV 均可安装）。在设备浏览器里打开链接下载，打开后允许"安装未知应用"即可。
+
+## 首页
+
+- 网站：YouTube、YouTube Music、哔哩哔哩。YouTube Music 没有单独的电视网页，电视上打开的是 YouTube 电视界面左侧的「音乐」标签（和 Android TV 上的 YouTube Music 图标一样）。
+- 右上角「遥控优先」开关（默认开）：开着时 YouTube 用电视界面、B 站默认飞鼠；在平板上用触屏就关掉，YouTube 改开 m.youtube.com、YouTube Music 改开 music.youtube.com，手指可以正常滑动。
 
 ## 遥控器
 
