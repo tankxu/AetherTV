@@ -13,6 +13,10 @@ Fire TV Stick / Android TV 上看 YouTube 的盒子 App：一个全屏 WebView �
 - 依赖：`androidx.webkit`（在页面脚本之前注入去广告脚本）和 ZXing core（首页显示手机遥控地址的二维码）
 - 姊妹项目：[Aether](https://github.com/tankxu/Aether)，追求沉浸感的 iOS 浏览器
 
+## 下载
+
+直接安装包：[release/AetherTV-0.1.0.apk](https://github.com/tankxu/AetherTV/raw/main/release/AetherTV-0.1.0.apk)（正式签名，Android 7.1 及以上的手机、平板、Fire TV、Android TV 均可安装）。在设备浏览器里打开链接下载，打开后允许"安装未知应用"即可。
+
 ## 遥控器
 
 | 遥控器按键 | 行为 |
