@@ -80,6 +80,16 @@ object Sites {
         cursorByDefault = true,
     )
 
+    val bilibili = Site(
+        id = "bilibili",
+        url = "https://www.bilibili.com/",
+        userAgent = DESKTOP_UA,
+        hosts = listOf("bilibili.com", "b23.tv"), // b23.tv 是分享短链
+        origins = setOf("https://*.bilibili.com", "https://bilibili.com"),
+        scripts = listOf("spatial.js", "sites/bilibili.js"),
+        cursorByDefault = true,
+    )
+
     // music.youtube.com 也是 youtube.com 的子域名，要排在 youtube 前面才能先匹配到
     val all = listOf(youtubeMusic, youtube, bilibili)
 
