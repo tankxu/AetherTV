@@ -67,28 +67,16 @@ object Sites {
     )
 
     /**
-     * YouTube Music 没有单独的电视网页：电视上就是 YouTube 电视界面左侧的「音乐」标签
-     * （Android TV 上的 YouTube Music 图标打开的也是它）。触屏模式打开 music.youtube.com。
+     * YouTube Music 没有单独的电视网页（电视上只是 YouTube 电视界面里的「音乐」标签），
+     * 所以直接开 music.youtube.com：遥控优先时用桌面版 + 飞鼠，触屏时用本机 Chrome 的 UA。
      */
-    const val YOUTUBE_MUSIC_TV_URL = "https://www.youtube.com/tv#/browse?c=FEtopics_music"
-
     val youtubeMusic = Site(
         id = "ytmusic",
-        url = YOUTUBE_MUSIC_TV_URL,
-        userAgent = YOUTUBE_TV_UA,
+        url = "https://music.youtube.com/",
+        userAgent = DESKTOP_UA,
         hosts = listOf("music.youtube.com"),
         origins = setOf("https://music.youtube.com"),
-        scripts = listOf("adblock.js"),
-        touchUrl = "https://music.youtube.com/",
-    )
-
-    val bilibili = Site(
-        id = "bilibili",
-        url = "https://www.bilibili.com/",
-        userAgent = DESKTOP_UA,
-        hosts = listOf("bilibili.com", "b23.tv"), // b23.tv 是分享短链
-        origins = setOf("https://*.bilibili.com", "https://bilibili.com"),
-        scripts = listOf("spatial.js", "sites/bilibili.js"),
+        scripts = listOf("adblock.js", "spatial.js"),
         cursorByDefault = true,
     )
 

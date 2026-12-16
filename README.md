@@ -19,8 +19,8 @@ Fire TV Stick / Android TV 上看 YouTube 的盒子 App：一个全屏 WebView �
 
 ## 首页
 
-- 网站：YouTube、YouTube Music、哔哩哔哩。YouTube Music 没有单独的电视网页，电视上打开的是 YouTube 电视界面左侧的「音乐」标签（和 Android TV 上的 YouTube Music 图标一样）。
-- 右上角「遥控优先」开关（默认开）：开着时 YouTube 用电视界面、B 站默认飞鼠；在平板上用触屏就关掉，YouTube 改开 m.youtube.com、YouTube Music 改开 music.youtube.com，手指可以正常滑动。
+- 网站：YouTube、YouTube Music、哔哩哔哩。YouTube Music 没有单独的电视网页（电视上只是 YouTube 电视界面里的「音乐」标签），这里直接打开 music.youtube.com，遥控优先时默认飞鼠。
+- 右上角「遥控优先」开关（默认开）：开着时 YouTube 用电视界面，B 站和 YouTube Music 默认飞鼠；在平板上用触屏就关掉，YouTube 改开 m.youtube.com，手指可以正常滑动，也不再自动出光标。
 
 ## 遥控器
 

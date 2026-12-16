@@ -273,7 +273,6 @@ class MainActivity : Activity(), RemoteServer.Listener {
 
     private fun isYouTubeHome(url: String): Boolean {
         if (!url.contains("youtube.com/tv")) return false
-        if (url == Sites.YOUTUBE_MUSIC_TV_URL) return true // 从首页的 YouTube Music 进来的
         val hash = url.substringAfter('#', "")
         return hash.isEmpty() || hash == "/" || hash.startsWith("/?") || hash.startsWith("/browse") && !hash.contains("c=")
     }
@@ -393,8 +392,8 @@ class MainActivity : Activity(), RemoteServer.Listener {
         if (q.isBlank()) return
         val enc = URLEncoder.encode(q.trim(), "UTF-8")
         openUrl(when {
-            site == Sites.youtubeMusic && !remoteFirst -> "https://music.youtube.com/search?q=$enc"
-            site == Sites.youtube || site == Sites.youtubeMusic ->
+            site == Sites.youtubeMusic -> "https://music.youtube.com/search?q=$enc"
+            site == Sites.youtube ->
                 if (remoteFirst) "https://www.youtube.com/tv#/search?q=$enc" else "https://m.youtube.com/results?search_query=$enc"
             else -> "https://search.bilibili.com/all?keyword=$enc"
         })
@@ -586,7 +585,7 @@ class MainActivity : Activity(), RemoteServer.Listener {
         val url = Regex("https?://[^\\s]+").find(text)?.value
         val bv = Regex("BV[0-9A-Za-z]{10}").find(text)?.value
         val target = when {
-            url != null && (Sites.forUrl(url) == Sites.youtube || Sites.forUrl(url) == Sites.youtubeMusic && remoteFirst) ||
+            url != null && Sites.forUrl(url) == Sites.youtube ||
                 url != null && Uri.parse(url).host == "youtu.be" -> {
                 val u = Uri.parse(url)
                 val id = when {
