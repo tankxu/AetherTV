@@ -1,0 +1,64 @@
+# 推送 v* 标签（如 v0.1.1）时构建签名 APK 并发布 GitHub Release。
+# 需要的仓库 Secrets：
+#   AETHERTV_KEYSTORE_B64       release keystore 的 base64（base64 -w0 aethertv-release.jks）
+#   AETHERTV_KEYSTORE_PASSWORD  keystore 与 key 的密码（key alias 为 aethertv）
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "要发布的标签，例如 v0.1.0"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Decode keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.AETHERTV_KEYSTORE_B64 }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then echo "::error::缺少 AETHERTV_KEYSTORE_B64 secret"; exit 1; fi
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          echo "AETHERTV_KEYSTORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+
+      - name: Build signed APK
+        env:
+          AETHERTV_KEYSTORE_PASSWORD: ${{ secrets.AETHERTV_KEYSTORE_PASSWORD }}
+        run: |
+          ./gradlew --no-daemon assembleRelease
+          VERSION="${TAG#v}"
+          cp app/build/outputs/apk/release/app-release.apk "AetherTV-$VERSION.apk"
+          sha256sum "AetherTV-$VERSION.apk" | tee "AetherTV-$VERSION.apk.sha256"
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="${TAG#v}"
+          NOTES="Android 7.1（API 25）及以上的手机、平板、Fire TV、Android TV 均可安装：下载 AetherTV-$VERSION.apk 后打开即可（需允许安装未知应用）。"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "AetherTV-$VERSION.apk" "AetherTV-$VERSION.apk.sha256" --clobber
+          else
+            gh release create "$TAG" "AetherTV-$VERSION.apk" "AetherTV-$VERSION.apk.sha256" \
+              --title "Aether TV $VERSION" --notes "$NOTES"
+          fi
