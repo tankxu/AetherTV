@@ -31,7 +31,7 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - uses: android-actions/setup-android@v3
+      # ubuntu-latest 自带 Android SDK（ANDROID_HOME），缺的平台/构建工具由 AGP 自动下载
 
       - name: Decode keystore
         env:
