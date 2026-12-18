@@ -62,8 +62,8 @@ object Sites {
         hosts = listOf("youtube.com"),
         origins = setOf("https://www.youtube.com", "https://m.youtube.com", "https://youtube.com"),
         scripts = listOf("adblock.js"),
-        // 电视界面（leanback）只认方向键，手指滑不动；触屏用移动版
-        touchUrl = "https://m.youtube.com/",
+        // 触屏模式也用电视界面：手指滑动由 MainActivity 转成方向键（见 TouchSwipe）
+        touchUserAgent = YOUTUBE_TV_UA,
     )
 
     /**
