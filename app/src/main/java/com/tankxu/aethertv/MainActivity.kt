@@ -59,6 +59,7 @@ class MainActivity : Activity(), RemoteServer.Listener {
     private lateinit var webView: WebView
     private lateinit var cursor: CursorView
     private lateinit var menu: QuickMenu
+    private lateinit var swipe: TouchSwipe
     private var lastBackAt = 0L
     private val handler = Handler(Looper.getMainLooper())
     private lateinit var remote: RemoteServer
@@ -121,13 +122,19 @@ class MainActivity : Activity(), RemoteServer.Listener {
                 }
             }
 
-            override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) = syncCursorForSite(url)
+            override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) {
+                swipe.reset()
+                syncCursorForSite(url)
+            }
         }
         webView.webChromeClient = object : WebChromeClient() {
             // 去掉视频加载前 WebView 默认的灰色播放图标
             override fun getDefaultVideoPoster(): Bitmap = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888)
         }
         webView.addJavascriptInterface(Bridge(), "AetherTV")
+        // YouTube 电视界面只认方向键：手指滑动转成方向键，平板触屏也能用电视界面
+        swipe = TouchSwipe(webView) { it != null && it.contains("youtube.com/tv") && !cursor.active }
+        webView.setOnTouchListener(swipe)
 
         Sites.touchUserAgent = Sites.chromeLike(WebSettings.getDefaultUserAgent(this))
         injectDocumentStartScripts()
@@ -255,7 +262,7 @@ class MainActivity : Activity(), RemoteServer.Listener {
             return
         }
         lastBackAt = 0L
-        // 只有电视界面要把返回转成 Escape；触屏模式的 m.youtube.com / music.youtube.com 走普通网页的后退
+        // 只有电视界面要把返回转成 Escape；music.youtube.com 等普通网页走后退
         if (url.contains("youtube.com/tv")) {
             if (isYouTubeHome(url)) { goHome(); return }
             val now = SystemClock.uptimeMillis()
@@ -296,7 +303,7 @@ class MainActivity : Activity(), RemoteServer.Listener {
 
     /**
      * 遥控优先（默认开）：YouTube 用电视界面，B 站默认开飞鼠。
-     * 关掉后按触屏设备用：YouTube / YouTube Music 开移动版网页，能用手指滑动，也不自动出光标。
+     * 关掉后按触屏设备用：不自动出光标、不显示遥控说明。YouTube 两种模式都用电视界面，手指滑动转成方向键。
      */
     private var remoteFirst: Boolean
         get() = prefs.getBoolean("remoteFirst", true)
@@ -394,7 +401,7 @@ class MainActivity : Activity(), RemoteServer.Listener {
         openUrl(when {
             site == Sites.youtubeMusic -> "https://music.youtube.com/search?q=$enc"
             site == Sites.youtube ->
-                if (remoteFirst) "https://www.youtube.com/tv#/search?q=$enc" else "https://m.youtube.com/results?search_query=$enc"
+"https://www.youtube.com/tv#/search?q=$enc"
             else -> "https://search.bilibili.com/all?keyword=$enc"
         })
     }
@@ -593,11 +600,7 @@ class MainActivity : Activity(), RemoteServer.Listener {
                     u.pathSegments.firstOrNull() in setOf("shorts", "live", "embed") -> u.pathSegments.getOrNull(1)
                     else -> u.getQueryParameter("v")
                 }
-                when {
-                    id == null -> null
-                    remoteFirst -> "https://www.youtube.com/tv#/watch?v=$id"
-                    else -> "https://m.youtube.com/watch?v=$id"
-                }
+                id?.let { "https://www.youtube.com/tv#/watch?v=$it" }
             }
             url != null && Sites.forUrl(url) != null -> url
             bv != null -> "https://www.bilibili.com/video/$bv"

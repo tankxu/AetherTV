@@ -11,8 +11,8 @@ android {
         applicationId = "com.tankxu.aethertv"
         minSdk = 25 // Fire OS 6 (Fire TV Stick 4K 一代)
         targetSdk = 35
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "0.2.1"
     }
 
     // 正式签名：CI 从环境变量读取（见 .github/workflows/release.yml），本地不设置时 release 包不签名
